@@ -33,3 +33,7 @@ Python · pandas · NumPy · scikit-learn · joblib · FastAPI · pytest
 
 ## Experiment tracking extension (optional)
 Install `pip install -r requirements-tracking.txt`, then run `python experiment_tracking.py --tracker mlflow` for local **MLflow** metrics or `python experiment_tracking.py --tracker wandb` for **Weights & Biases** (requires your W&B account configuration). `--tracker none` runs without logging. The extension trains a reproducible, class-weighted synthetic-data baseline and logs ROC-AUC/PR-AUC with configuration metadata. It does not upload raw transactions. This is separate from the primary `train.py` pipeline; no production tracking is claimed.
+
+## API readiness and review decisions
+
+`GET /health` reports whether the trained model artifact exists through `model_loaded`. The service can respond to health checks before training, but `POST /predict` returns HTTP 503 until `model.joblib` exists. Run the API from the directory where `python train.py` wrote the file. The demo returns `review` for scores at or above 0.5. The score and threshold are intended for synthetic-data demonstrations.
