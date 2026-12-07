@@ -17,11 +17,11 @@ class Transaction(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": MODEL_PATH.exists()}
+    return {"status": "ok", "model_loaded": MODEL_PATH.is_file()}
 
 @app.post("/predict")
 def predict(transaction: Transaction):
-    if not MODEL_PATH.exists():
+    if not MODEL_PATH.is_file():
         raise HTTPException(status_code=503, detail="Model not found. Run python train.py first.")
     model = load(MODEL_PATH)
     row = pd.DataFrame([transaction.model_dump()])
