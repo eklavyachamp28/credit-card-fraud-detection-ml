@@ -1,3 +1,4 @@
+from joblib import dump
 from fastapi.testclient import TestClient
 
 import app
@@ -15,3 +16,13 @@ def test_model_directory_returns_unavailable(tmp_path, monkeypatch):
         "is_foreign": 0,
     })
     assert response.status_code == 503
+
+
+def test_health_detects_artifact_created_after_startup(tmp_path, monkeypatch):
+    model_path = tmp_path / "model.joblib"
+    monkeypatch.setattr(app, "MODEL_PATH", model_path)
+    client = TestClient(app.app)
+
+    assert client.get("/health").json()["model_loaded"] is False
+    dump({}, model_path)
+    assert client.get("/health").json()["model_loaded"] is True
