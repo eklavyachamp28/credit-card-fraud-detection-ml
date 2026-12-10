@@ -26,3 +26,12 @@ def test_health_detects_artifact_created_after_startup(tmp_path, monkeypatch):
     assert client.get("/health").json()["model_loaded"] is False
     dump({}, model_path)
     assert client.get("/health").json()["model_loaded"] is True
+
+
+def test_predict_rejects_nonpositive_amount():
+    response = TestClient(app.app).post("/predict", json={
+        "amount": 0, "txn_hour": 12, "distance_from_home_km": 0,
+        "velocity_1h": 0, "is_foreign": 0,
+    })
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "amount"]
