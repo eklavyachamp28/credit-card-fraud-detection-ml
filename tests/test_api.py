@@ -1,4 +1,5 @@
 from joblib import dump
+import numpy as np
 from fastapi.testclient import TestClient
 
 import app
@@ -35,3 +36,21 @@ def test_predict_rejects_nonpositive_amount():
     })
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", "amount"]
+
+
+def test_predict_routes_scores_at_the_review_threshold(tmp_path, monkeypatch):
+    class Model:
+        def predict_proba(self, rows):
+            return np.array([[.5, .5]])
+
+    artifact = tmp_path / "model.joblib"
+    artifact.touch()
+    monkeypatch.setattr(app, "MODEL_PATH", artifact)
+    monkeypatch.setattr(app, "load", lambda _: Model())
+
+    response = TestClient(app.app).post("/predict", json={
+        "amount": 10, "txn_hour": 12, "distance_from_home_km": 0,
+        "velocity_1h": 0, "is_foreign": 0,
+    })
+    assert response.status_code == 200
+    assert response.json()["prediction"] == "review"
