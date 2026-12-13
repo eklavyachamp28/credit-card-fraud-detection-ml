@@ -54,3 +54,21 @@ def test_predict_routes_scores_at_the_review_threshold(tmp_path, monkeypatch):
     })
     assert response.status_code == 200
     assert response.json()["prediction"] == "review"
+
+
+def test_predict_uses_serialized_training_pipeline(tmp_path, monkeypatch):
+    from train import FEATURES, build_pipeline, make_dataset
+
+    data = make_dataset(n=250)
+    features = data[FEATURES]
+    model = build_pipeline().fit(features, data["is_fraud"])
+    artifact = tmp_path / "model.joblib"
+    dump(model, artifact)
+    monkeypatch.setattr(app, "MODEL_PATH", artifact)
+
+    row = features.iloc[[0]]
+    response = TestClient(app.app).post("/predict", json=row.to_dict("records")[0])
+    assert response.status_code == 200
+    np.testing.assert_allclose(
+        response.json()["fraud_probability"], model.predict_proba(row)[0, 1]
+    )
