@@ -39,3 +39,5 @@ Install `pip install -r requirements-tracking.txt`, then run `python experiment_
 `GET /health` reports whether the trained model artifact exists through `model_loaded`. The service can respond to health checks before training, but `POST /predict` returns HTTP 503 until `model.joblib` exists. Run the API from the directory where `python train.py` wrote the file. The demo returns `review` for scores at or above 0.5. The score and threshold are intended for synthetic-data demonstrations.
 
 For the optional tracking experiment, compare average precision (`pr_auc`) with `positive_base_rate` from the same holdout. The positive rate is the reference level for random ranking. Compare runs on the same holdout because changing class prevalence can change average precision.
+
+The prediction API expects `txn_hour` in the range 0–23 and `is_foreign` as 0 or 1. Requests with out-of-range values receive HTTP 422. These fields use the same representation as the training pipeline.
