@@ -72,3 +72,14 @@ def test_predict_uses_serialized_training_pipeline(tmp_path, monkeypatch):
     np.testing.assert_allclose(
         response.json()["fraud_probability"], model.predict_proba(row)[0, 1]
     )
+
+
+def test_predict_rejects_out_of_range_hour_and_foreign_flag():
+    response = TestClient(app.app).post("/predict", json={
+        "amount": 10, "txn_hour": 24, "distance_from_home_km": 0,
+        "velocity_1h": 0, "is_foreign": 2,
+    })
+    assert response.status_code == 422
+    assert {error["loc"][-1] for error in response.json()["detail"]} == {
+        "txn_hour", "is_foreign"
+    }
