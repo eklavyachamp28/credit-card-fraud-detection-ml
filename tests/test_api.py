@@ -83,3 +83,21 @@ def test_predict_rejects_out_of_range_hour_and_foreign_flag():
     assert {error["loc"][-1] for error in response.json()["detail"]} == {
         "txn_hour", "is_foreign"
     }
+
+
+def test_predict_routes_score_below_review_threshold_to_normal(tmp_path, monkeypatch):
+    class Model:
+        def predict_proba(self, rows):
+            return np.array([[.501, .499]])
+
+    artifact = tmp_path / "model.joblib"
+    artifact.touch()
+    monkeypatch.setattr(app, "MODEL_PATH", artifact)
+    monkeypatch.setattr(app, "load", lambda _: Model())
+
+    response = TestClient(app.app).post("/predict", json={
+        "amount": 10, "txn_hour": 12, "distance_from_home_km": 0,
+        "velocity_1h": 0, "is_foreign": 0,
+    })
+    assert response.status_code == 200
+    assert response.json()["prediction"] == "normal"
